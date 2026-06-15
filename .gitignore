@@ -1,0 +1,42 @@
+# --- Copyrighted source papers (do NOT redistribute publicly) ---
+*.pdf
+# but our own Step 1 write-up is fine to publish:
+!docs/step1_unified_notation.pdf
+
+# Root-level duplicates of the Step 1 deliverable (canonical copies live in docs/)
+/step1_unified_notation.tex
+
+# --- LaTeX build artifacts ---
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.ipynb_checkpoints/
+
+# --- Generated data & results (regenerate from scripts) ---
+data/*
+!data/.gitkeep
+results/*
+!results/.gitkeep
+
+# --- GAMS / GAMSPy scratch ---
+*.gdx
+*.lst
+225a/
+_gams_py_*
+
+# --- OS / editor ---
+.DS_Store
+.vscode/
+.idea/

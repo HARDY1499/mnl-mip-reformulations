@@ -1,0 +1,12 @@
+# Core optimization modeling
+gamspy>=1.0
+
+# Numerics / data handling
+numpy>=1.26
+pandas>=2.0
+
+# Reporting / tables
+tabulate>=0.9
+
+# Optional open-solver fallback for scaling experiments (no GAMS license cap)
+# highspy>=1.7
