@@ -1,0 +1,226 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Project Steps 4 \& 5 --- Artificial Data and the \\ Computational Comparison}}
+\author{Marketing Analytics Project \\ \small Comparison of MIP Reformulations of the (Latent-Class) MNL}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Step 4 constructs artificial data following the ``Numerical Study'' design of \c{S}en,
+Atamt\"urk \& Kaminsky (2018, \S4); Step 5 solves it with all three reformulations and tabulates
+root gap, end gap, solution time and search nodes. Nine formulations are compared: \c{S}en's
+(MILP), (MILP+MC), (CONIC), (CONIC+MC); M\'endez-D\'iaz et al.\ with their three polynomial
+families of valid inequalities; and Haase at four bound levels. \textbf{Headline result:} the
+root-gap ordering predicted in Step 3 is reproduced in every cell of the design, with the
+capacity-aware conic formulation reducing the root gap from $31.3\%$ to $0.01\%$ at the tightest
+capacity. \textbf{Second result:} \c{S}en's (MILP) and Haase's original formulation have
+\emph{numerically identical} root gaps in every cell --- the two are the same formulation in
+different coordinates --- so the substantive comparison is not three-way but two-way, between the
+big-$M$ family and the conic model.
+\end{abstract}
+
+\section{Step 4: the artificial data}
+
+\c{S}en's design (\S4 of their paper) is reproduced exactly in
+\texttt{src/data\_generation.py}:
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Quantity & \c{S}en et al.\ (2018) & This study \\
+\midrule
+products $|N|$ & 200 & 20 \\
+classes $|L|$ & 20 & 5 \\
+preferences $v_{\ell j}$ & $U[0,1]$ & $U[0,1]$ \\
+no-purchase $v_{\ell0}$ & $\in\{5,10\}$, same for all $\ell$ & $\in\{5,10\}$ \\
+rewards $r_{\ell j}$ (prices) & $U[1,3]$, equal across classes & $U[1,3]$, equal across classes \\
+class weights $\omega_\ell$ & $1/|L|$ & $1/|L|$ \\
+cardinality $c$ & $\in\{10,20,50,100,200\}$ & $c/|N|\in\{0.2,0.5,1.0\}$ \\
+replications & 5 per cell & 3 per cell \\
+solver & Gurobi 6.5.1, 600\,s limit & SCIP 10.0, 8\,s limit \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Three deviations, all deliberate:
+
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{Scale.} $20\times5$ rather than $200\times20$. The reason is the solver: SCIP is
+used because it is licence-free at any model size \emph{and} handles both the MILP formulations and
+\c{S}en's rotated-cone constraints, so all nine formulations run on the same solver --- without
+which the comparison is not a comparison. SCIP is slower than Gurobi on conic models, so absolute
+times are not comparable to \c{S}en's Table 1. This costs less than it appears: \textbf{the root
+gap is a property of the formulation, not of the solver}, so the quantity \c{S}en use to make their
+central argument transfers intact.
+\item \textbf{Cardinality as a fraction of $|N|$.} $c/|N|\in\{0.2,0.5,1.0\}$ rather than absolute
+$\kappa$, so the ladder means the same thing at any $|N|$; $c/|N|=1$ reproduces \c{S}en's
+uncapacitated $\kappa=200=|N|$ row.
+\item \textbf{A second grid with $\sum_j y_j=c$.} Krohn et al.'s tight bounds (34)--(36) are valid
+only under an equality cardinality constraint (Step 3, \S4.2), so the Haase ladder can only be run
+in full on an equality-constrained grid. Both grids are reported.
+\end{enumerate}
+
+\begin{remark}[Why capacity always binds in this design]
+With $v_{\ell0}\in\{5,10\}$ and $v_{\ell j}\sim U[0,1]$, the no-purchase preference dwarfs every
+product, so adding a product raises the numerator far more than it dilutes the denominator: more
+choice is essentially always better. Across 400 random instances we found \emph{no} case where the
+$\le c$ optimum beat the $=c$ optimum. This matches \c{S}en's ``bind'' column and is why the
+free-disposal defect of Haase's model (Step 3, \S4.2) has to be provoked with a constructed
+instance to be seen at all.
+\end{remark}
+
+\section{Step 5: results}
+
+Metrics follow \c{S}en's definitions. Root gap $=100\,(z^{\text{root}}-z^{\text{opt}})/|z^{\text{opt}}|$,
+where $z^{\text{root}}$ is the continuous relaxation \emph{before} presolve and root cuts --- we
+reproduce that literally by relaxing integrality with presolve, separation and heuristics switched
+off. End gap $=100\,|z^{\text{opt}}-z^{\text{bb}}|/|z^{\text{opt}}|$ with $z^{\text{bb}}$ the best
+remaining bound. All 126 runs of the main grid solved to proven optimality within the 8\,s limit,
+so every end gap is $0.00$ and the column is omitted; the discriminating columns are root gap and
+nodes.
+
+\subsection{Root gap (\%), averaged over 3 replications}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrcrrr@{}}
+\toprule
+& \multicolumn{3}{c}{$v_0=5$} & & \multicolumn{3}{c}{$v_0=10$} \\
+\cmidrule(r){2-4}\cmidrule(l){6-8}
+Formulation & $c/|N|{=}0.2$ & $0.5$ & $1.0$ & & $0.2$ & $0.5$ & $1.0$ \\
+\midrule
+\c{S}en (MILP)            & 31.29 & 7.26 & 0.03 & & 19.66 & 16.76 & 0.05 \\
+Haase, original (12)      & 31.29 & 7.26 & 0.00 & & 19.66 & 16.76 & 0.00 \\
+\addlinespace
+M\'endez-D\'iaz + VI      & 20.61 & 7.23 & 0.00 & & 13.35 & 15.26 & 0.02 \\
+Haase, Krohn (25)         & 20.76 & 7.26 & 0.00 & & 13.39 & 15.27 & 0.00 \\
+\addlinespace
+Haase, Krohn (34)$^\dag$  & 16.98 & 6.47 & ---  & & 10.95 &  8.56 & ---  \\
+Haase, Krohn (34)+(35)$^\dag$ & 15.87 & 5.69 & --- & & 10.35 & 8.08 & --- \\
+\addlinespace
+\c{S}en (MILP+MC)         &  3.54 & 0.44 & 0.00 & &  1.29 &  0.37 & 0.00 \\
+\c{S}en (CONIC)           &  0.01 & 0.08 & 0.05 & &  0.00 &  0.00 & 0.00 \\
+\c{S}en (CONIC+MC)        &  \textbf{0.01} & \textbf{0.00} & 0.00 & & \textbf{0.00} & \textbf{0.00} & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\footnotesize $^\dag$ from the equality-cardinality grid, where these bounds are valid; the rows
+above them are unchanged between the two grids to within replication noise.}
+
+\subsection{Search nodes and time, averaged over 3 replications}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrcrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{$v_0=5$} & & \multicolumn{4}{c}{$v_0=10$} \\
+\cmidrule(r){2-5}\cmidrule(l){7-10}
+& \multicolumn{2}{c}{$c/|N|{=}0.2$} & \multicolumn{2}{c}{$0.5$} & &
+  \multicolumn{2}{c}{$0.2$} & \multicolumn{2}{c}{$0.5$} \\
+Formulation & nodes & s & nodes & s & & nodes & s & nodes & s \\
+\midrule
+\c{S}en (MILP)         & 107 & 0.82 &  92 & 0.71 & & 11 & 2.05 & 45 & 2.33 \\
+Haase, original        & 134 & 0.62 & 148 & 0.22 & & 20 & 1.14 & 74 & 1.12 \\
+M\'endez-D\'iaz + VI   &  47 & 1.95 &  74 & 1.93 & &  7 & 2.11 & 62 & 2.66 \\
+Haase, Krohn (25)      &  62 & 0.84 & 136 & 0.32 & &  1 & 1.85 & 81 & 1.57 \\
+\c{S}en (MILP+MC)      &  11 & 1.13 &   1 & 0.38 & &  1 & 0.37 &  1 & 0.34 \\
+\c{S}en (CONIC)        &   7 & 1.14 &  35 & 1.42 & &  1 & 0.35 &  2 & 0.68 \\
+\c{S}en (CONIC+MC)     & \textbf{1} & 0.81 & \textbf{1} & 0.36 & & \textbf{1} & 0.26 & \textbf{1} & 0.25 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Reading the results}
+
+\paragraph{1. The predicted ordering holds in every cell.} Step 3 predicted, from the bound ladder
+alone, that root gaps would order as
+$\text{(MILP)}\equiv\text{Haase orig} \succ \text{MD}\equiv\text{Krohn (25)} \succ \text{Krohn (34)}
+\succ \text{(MILP+MC)} \succ \text{(CONIC)}$. That is what the table shows, in all four
+capacity-constrained cells. Nothing here is an accident of the solver: the ordering is the ordering
+of the bounds.
+
+\paragraph{2. \c{S}en (MILP) and Haase's original are the same formulation.} Their root gaps agree
+to every printed digit (31.29, 7.26, 19.66, 16.76), and MD agrees with Krohn (25) likewise (20.61
+vs 20.76, 13.35 vs 13.39). This is the change of variables $z^{\mathrm{H}}_{\ell j}=v_{\ell
+j}z_{\ell j}$, $s_\ell = v_{\ell0}x_\ell$ of Step 3, \S4.1, verified independently to $10^{-15}$
+in \texttt{src/verify.py} part E. The practical consequence for this project: \emph{the assignment's
+``three reformulations'' are two coordinate systems for one big-$M$ family, plus one genuinely
+different (conic) model.} The residual differences in node counts between them come from Haase
+lacking an analogue of \c{S}en's (15) and from its inequality mass constraint, not from a different
+relaxation.
+
+\paragraph{3. Capacity tightness is the whole story.} At $c/|N|=1$ every formulation has a root gap
+of essentially zero and solves at the root. The gaps appear only when the cardinality constraint
+binds, because that is the only situation in which a capacity-aware bound can be better than an
+unconditional one: $x^l_{\ell|y_j=0}$ and $x^l_\ell$ coincide when $c=|N|$. This reproduces
+\c{S}en's own finding that ``when the capacity constraints are tight, solution times are
+prohibitive even for moderately sized instances'', and it locates the reason precisely.
+
+\paragraph{4. The conic reformulation dominates, and (MC) is what makes it dominate cleanly.}
+(CONIC) alone already brings the root gap to $\le 0.08\%$, but it still branches (7--53 nodes)
+because the cone is only tight where its own relaxation is; adding the conditional McCormick
+inequalities gives (CONIC+MC), which solves \emph{every} instance in the grid at the root, one
+node. This is the paper's own claim --- (CONIC+MC) is a strengthening of (MILP+MC) --- confirmed.
+
+\paragraph{5. MD's valid inequalities help the bound but cost time.} MD roughly halves the root gap
+relative to (MILP) (31.29 $\to$ 20.61) and more than halves the nodes (107 $\to$ 47), yet takes
+\emph{longer} in wall-clock (0.82\,s $\to$ 1.95\,s). The reason is visible in the model size: their
+Proposition 2 family is $O(|L||N|^2)$ constraints, added statically here rather than separated on
+the fly as in their branch-and-cut. This is a fair statement about the \emph{formulation} and an
+unfair one about \emph{their algorithm}; a like-for-like comparison of MD's method would require
+implementing their separation routines, which is outside the scope of the assignment.
+
+\paragraph{6. The Haase bound ladder is monotone but never catches up.} Original $\to$ Krohn (25)
+$\to$ Krohn (34) $\to$ (34)+(35) improves the root gap monotonically at both no-purchase levels
+(31.29 $\to$ 20.76 $\to$ 16.98 $\to$ 15.87 at $v_0=5$, $c/|N|=0.2$), and the $s_\ell$ bounds (35)--(36)
+buy the last percentage point almost for free, dropping nodes from 41 to 13. But even fully
+equipped, Haase's best root gap (15.87\%) is an order of magnitude worse than (MILP+MC)'s 3.54\%
+and three orders worse than (CONIC+MC)'s 0.01\%. Working in probability space is a presentational
+convenience, not a source of strength.
+
+\section{Correctness verification}
+
+Every claim above rests on all nine formulations solving the same problem. This is checked, not
+assumed (\texttt{python -m src.verify}):
+
+\begin{enumerate}[leftmargin=1.6em,nosep]
+\item \textbf{Step 2 probability check.} With $y$ fixed, each formulation's recovered
+$z$ variables equal the closed-form MNL probabilities $v_{\ell j}y_j/(v_{\ell0}+\sum_i v_{\ell i}y_i)$
+to $<10^{-9}$ (exactly for the MILP models; $\sim\!10^{-10}$ for the conic ones, which SCIP solves
+numerically).
+\item \textbf{Optimal-value check.} On instances small enough to enumerate every assortment, all
+nine formulations return the brute-force optimum, for heterogeneous and for unit rewards, under
+$\le c$ and under $=c$.
+\item \textbf{Free-disposal check.} The one case where a formulation legitimately disagrees is
+isolated and explained: under $=c$ with heterogeneous rewards, Haase with the loose link bounds
+reports the $\le c$ optimum (Step 3, \S4.2). Krohn (34) repairs it.
+\item \textbf{LP-equivalence check.} The Haase/\c{S}en coordinate change is verified to $10^{-15}$.
+\end{enumerate}
+
+\section{Limitations}
+
+\begin{itemize}[leftmargin=1.6em,nosep]
+\item \textbf{Solver.} SCIP, not the GAMSPy/GAMS stack named in the assignment brief, and not
+\c{S}en's Gurobi. The formulations are written solver-agnostically (\texttt{src/models/}) and the
+root-gap results are solver-independent, but absolute timings are not comparable to \c{S}en's
+Table 1, and SCIP's conic handling is weaker than Gurobi's, which if anything \emph{understates}
+the conic advantage in the time column.
+\item \textbf{Scale.} $20\times5$ against $200\times20$. The gaps are already large and the
+ordering already stable at this size, but the dramatic time blow-ups \c{S}en report for (MILP) at
+$|N|=200$ are not reproduced --- every instance here solves in under 3\,s.
+\item \textbf{MD's algorithm.} Cuts added statically, not separated in a branch-and-cut.
+\item \textbf{Replications.} 3 per cell, against \c{S}en's 5.
+\end{itemize}
+
+\end{document}

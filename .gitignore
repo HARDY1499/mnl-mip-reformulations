@@ -1,10 +1,27 @@
 # --- Copyrighted source papers (do NOT redistribute publicly) ---
 *.pdf
-# but our own Step 1 write-up is fine to publish:
+# but our own write-ups are fine to publish:
 !docs/step1_unified_notation.pdf
+!docs/step2_worked_example.pdf
+!docs/step3_mccormick.pdf
+!docs/step45_numerical_study.pdf
 
-# Root-level duplicates of the Step 1 deliverable (canonical copies live in docs/)
+# --- Private / personal notes (NOT for a public remote) ---
+# Career-planning notes for a HiWi application — personal strategy, not project work.
+/lab_application_context.md
+# Project memory: contains my exam dates, study plan and working preferences. The
+# public-facing summary of the same findings lives in README.md. Delete this line if
+# you decide the status log belongs in the repo after all.
+/PROJECT_CONTEXT.md
+
+# --- Unrelated course material (different lecture, not this project) ---
+/db_lecture_takeaways.*
+
+# --- Root-level duplicates (canonical copies live in docs/ and src/) ---
 /step1_unified_notation.tex
+/step2_worked_example.tex
+# (canonical copy of the next one: src/step2_verify_scipy.py)
+/step2_verify.py
 
 # --- LaTeX build artifacts ---
 *.aux

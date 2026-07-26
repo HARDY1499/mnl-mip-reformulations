@@ -1,0 +1,237 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newcommand{\R}{\mathbb{R}}
+\newtheorem{remark}{Remark}
+\newcommand{\hl}[1]{\textcolor{blue!70!black}{#1}}
+
+\title{\textbf{Project Step 2 --- A 3-Product Worked Example \\ Each Reformulation Reproduces the MNL Choice Probabilities}}
+\author{Marketing Analytics Project \\ \small Comparison of MIP Reformulations of the (Latent-Class) MNL}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent We take a tiny, fully hand-computable instance --- \textbf{3 products, 2 customer
+segments} --- and show that all three reformulations (MD, \c{S}en, Haase) return the \emph{exact}
+closed-form MNL choice probabilities. The point is not the arithmetic; it is \emph{why} the
+arithmetic works: each model encodes the MNL's \textbf{linear-representation / IIA (Independence of
+Irrelevant Alternatives) property} in its constraints. MD and \c{S}en do it through one shared
+reciprocal variable $x_\ell$ and the normalization identity; Haase does it directly through a
+constant-substitution ratio constraint. Every number below is reproduced and asserted equal to the
+closed form by the companion script \texttt{step2\_verify.py} (all checks pass). Notation is exactly
+that of Step~1.
+\end{abstract}
+
+\section{The instance}
+
+Two segments $L=\{1,2\}$ with weights $\omega_1=0.6,\ \omega_2=0.4$; three products
+$N=\{1,2,3\}$; rewards $r_{\ell j}=1$ (market capture, as in Haase's original) so the objective is
+pure choice probability. Preferences (attractiveness $v_{\ell j}$, with no-purchase $v_{\ell 0}$):
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{c c c c c}
+\toprule
+Segment $\ell$ & $v_{\ell 0}$ (no purch.) & $v_{\ell 1}$ & $v_{\ell 2}$ & $v_{\ell 3}$\\
+\midrule
+$1$ & $2$ & $3$ & $1$ & $2$\\
+$2$ & $1$ & $1$ & $4$ & $2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The values are chosen so both segment denominators equal $8$ under the full assortment,
+keeping every fraction clean.
+
+\paragraph{Target: the closed-form MNL (Step~1, eq.\ (1)).} For an offer vector
+$y\in\{0,1\}^N$,
+\begin{equation}
+P_{\ell j}(y)=\frac{v_{\ell j}\,y_j}{\,v_{\ell0}+\sum_{i\in N} v_{\ell i}\,y_i\,},
+\qquad
+P_{\ell 0}(y)=\frac{v_{\ell0}}{\,v_{\ell0}+\sum_{i} v_{\ell i}\,y_i\,},
+\qquad
+P_j(y)=\sum_{\ell}\omega_\ell P_{\ell j}(y).
+\label{eq:mnl}
+\end{equation}
+Under the \textbf{full assortment} $y=(1,1,1)$ the denominator is $8$ for both segments, giving
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{c c c c c}
+\toprule
+$\ell$ & $P_{\ell 0}$ & $P_{\ell 1}$ & $P_{\ell 2}$ & $P_{\ell 3}$\\
+\midrule
+$1$ & $2/8=0.250$ & $3/8=0.375$ & $1/8=0.125$ & $2/8=0.250$\\
+$2$ & $1/8=0.125$ & $1/8=0.125$ & $4/8=0.500$ & $2/8=0.250$\\
+\midrule
+\multicolumn{2}{r}{aggregate $P_j=\sum_\ell\omega_\ell P_{\ell j}$:} & $0.275$ & $0.275$ & $0.250$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent These are the numbers every reformulation must reproduce. We fix $y$ and solve each model
+as a linear program in its own variables --- with $y$ fixed the McCormick constraints are
+\emph{exact}, so the LP optimum \emph{is} the MNL point.
+
+\section{MD / \c{S}en: the reciprocal variable reproduces MNL}
+
+Recall the shared backbone (Step~1): one reciprocal variable per segment,
+$x_\ell = 1/\big(v_{\ell0}+\sum_i v_{\ell i}y_i\big)$, the linearized product
+$z_{\ell j}=x_\ell y_j$, and the normalization identity
+\begin{equation}
+v_{\ell0}\,x_\ell+\sum_{i\in N}v_{\ell i}\,z_{\ell i}=1 .
+\label{eq:norm}
+\end{equation}
+\hl{Read \eqref{eq:norm} out loud: ``no-purchase mass $+$ sum of choice masses $=1$'' --- it is
+literally the statement that segment-$\ell$ probabilities sum to one.} With $y$ fixed, McCormick
+forces $z_{\ell j}=x_\ell$ for every offered $j$ (and $z_{\ell j}=0$ otherwise), so \eqref{eq:norm}
+collapses to a single scalar equation in $x_\ell$.
+
+\paragraph{Segment 1, full assortment.} All three offered $\Rightarrow z_{1j}=x_1$, so
+\[
+\underbrace{2}_{v_{10}}x_1+\underbrace{(3+1+2)}_{\sum v_{1i}}x_1=1
+\;\Longrightarrow\; 8x_1=1 \;\Longrightarrow\; x_1=\tfrac18=0.125 .
+\]
+The reciprocal variable has landed on $1/\text{denominator}$, exactly by construction. The
+\emph{choice probability} is then $v_{1j}z_{1j}=v_{1j}x_1$:
+\[
+P_{11}=3\cdot\tfrac18=0.375,\quad P_{12}=1\cdot\tfrac18=0.125,\quad P_{13}=2\cdot\tfrac18=0.250,
+\]
+and no-purchase $v_{10}x_1=2\cdot\tfrac18=0.250$. These match \eqref{eq:mnl} exactly. Segment~2 is
+identical arithmetic ($8x_2=1$), giving $P_{2\cdot}=(0.125,0.500,0.250)$.
+
+\begin{remark}[Notational trap worth internalizing]
+In MD/\c{S}en, $z_{\ell j}=x_\ell y_j$ is \emph{not} the probability --- the probability is
+$v_{\ell j}z_{\ell j}$. (Here $z_{1j}=0.125$ for all $j$, but the probabilities differ:
+$0.375,0.125,0.250$.) In \hyperref[sec:haase]{Haase} the variable also called $z_{\ell j}$ \emph{is}
+the probability. Same letter, different object; keep them apart when you code Steps~4--5.
+\end{remark}
+
+\paragraph{Where IIA is hiding.} A \emph{single} reciprocal $x_\ell$ multiplies \emph{every} product
+in the segment. So the model cannot help but make the choice masses proportional to the preferences,
+$P_{\ell j}=v_{\ell j}x_\ell \propto v_{\ell j}$, with the \emph{same} proportionality constant
+$x_\ell$ for all $j$. That shared constant is the ``linear representation'' of the MNL: the ratio
+$P_{\ell j}/P_{\ell k}=v_{\ell j}/v_{\ell k}$ falls out automatically and is independent of which
+other products are offered --- which is precisely IIA (Section~\ref{sec:iia}).
+
+\section{Haase: the constant-substitution ratio reproduces MNL}
+\label{sec:haase}
+
+Haase never introduces $x_\ell$. Its variables are the probability mass $z_{\ell j}$ (directly) and
+the no-choice mass $s_\ell$, tied together by
+\begin{align}
+s_\ell+\sum_{j} z_{\ell j}=1 &\qquad(\text{probabilities sum to }1),\label{eq:h-sum}\\
+v_{\ell0}\,z_{\ell j}\le v_{\ell j}\,s_\ell &\qquad(\text{constant-ratio / IIA bound}),\label{eq:h-ratio}\\
+z_{\ell j}\le y_j &\qquad(\text{link to the offer}).\nonumber
+\end{align}
+Maximizing $\sum_j z_{\ell j}$ drives \eqref{eq:h-ratio} to \textbf{equality} for every offered $j$,
+i.e.\ $z_{\ell j}=\frac{v_{\ell j}}{v_{\ell0}}s_\ell$. Substituting into \eqref{eq:h-sum}:
+\[
+s_\ell\Big(1+\sum_j \tfrac{v_{\ell j}}{v_{\ell0}}\Big)=1
+\;\Longrightarrow\;
+s_\ell=\frac{v_{\ell0}}{v_{\ell0}+\sum_j v_{\ell j}} .
+\]
+
+\paragraph{Segment 1, full assortment.} $s_1=\dfrac{2}{2+3+1+2}=\dfrac{2}{8}=0.250$, hence
+\[
+z_{11}=\tfrac{3}{2}\cdot0.25=0.375,\quad z_{12}=\tfrac{1}{2}\cdot0.25=0.125,\quad
+z_{13}=\tfrac{2}{2}\cdot0.25=0.250 .
+\]
+Now $z_{\ell j}$ \emph{is} $P_{\ell j}$, and $s_1=P_{10}=0.250$. Identical to \eqref{eq:mnl}, reached
+by completely different algebra: no reciprocal, no bilinear term, no big-$M$ --- just the ratio
+constraint \eqref{eq:h-ratio} pinned at equality.
+
+\paragraph{The equality is the whole trick.} \eqref{eq:h-ratio} says
+$z_{\ell j}/s_\ell\le v_{\ell j}/v_{\ell0}$: the odds of choosing $j$ versus not purchasing are
+capped at the preference ratio $v_{\ell j}/v_{\ell0}$. At the optimum every offered product uses up
+its full allowance, so the odds \emph{equal} the preference ratio --- the defining property of the
+MNL. MD/\c{S}en get the same equality via the normalization identity \eqref{eq:norm}; Haase gets it
+directly.
+
+\section{The IIA / linear-representation trick, made visible}
+\label{sec:iia}
+
+IIA is easiest to see by \emph{removing} a product. Drop product~2, i.e.\ $y=(1,0,1)$. Segment~1's
+denominator falls from $8$ to $2+3+2=7$:
+\[
+P_{11}=\tfrac{3}{7}=0.4286,\qquad P_{13}=\tfrac{2}{7}=0.2857 .
+\]
+The individual probabilities change, but the \textbf{ratio between two surviving products does
+not}:
+\[
+\frac{P_{11}}{P_{13}}\Big|_{\text{full}}=\frac{0.375}{0.250}=1.5
+\qquad=\qquad
+\frac{P_{11}}{P_{13}}\Big|_{\text{drop-2}}=\frac{0.4286}{0.2857}=1.5
+\qquad=\qquad \frac{v_{11}}{v_{13}}=\frac{3}{2}.
+\]
+This assortment-independence of pairwise ratios is \textbf{IIA} / the \emph{constant-substitution
+pattern}. It is exactly what lets a linear model represent the nonlinear MNL:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=3pt]
+\item \textbf{MD/\c{S}en} encode it via the \emph{shared} $x_\ell$: since $P_{\ell j}=v_{\ell j}x_\ell$
+with one common $x_\ell$, ratios $v_{\ell j}/v_{\ell k}$ are structural and cannot depend on the
+assortment. Dropping product~2 only changes the scalar $x_\ell$ (from $\tfrac18$ to $\tfrac17$),
+never the ratios.
+\item \textbf{Haase} encodes it via \eqref{eq:h-ratio} directly: the constraint \emph{is} the
+constant-ratio law $z_{\ell j}/s_\ell=v_{\ell j}/v_{\ell0}$, so every pairwise ratio
+$z_{\ell j}/z_{\ell k}=v_{\ell j}/v_{\ell k}$ holds regardless of what else is open.
+\end{itemize}
+
+\noindent Both are two ways of writing the \emph{same} linear representation of the MNL --- which is
+why, on any instance, they must agree with the closed form and with each other.
+
+\section{Verification summary}
+
+The companion script \texttt{step2\_verify.py} builds each reformulation as an LP (with $y$ fixed),
+solves it with \texttt{scipy.optimize.linprog} (HiGHS), and \texttt{assert}s equality with the
+closed form to $10^{-6}$. Result: \textbf{all checks pass}.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{l l c c c c}
+\toprule
+Assortment & Model & $P_{\ell 1}$ & $P_{\ell 2}$ & $P_{\ell 3}$ & $P_{\ell 0}$\\
+\midrule
+\multirow{3}{*}{full $(1,1,1)$, seg.\ 1}
+ & closed-form MNL & $0.375$ & $0.125$ & $0.250$ & $0.250$\\
+ & MD/\c{S}en ($v_{\ell j}z_{\ell j}$) & $0.375$ & $0.125$ & $0.250$ & $0.250$\\
+ & Haase ($z_{\ell j}$) & $0.375$ & $0.125$ & $0.250$ & $0.250$\\
+\midrule
+\multirow{3}{*}{full $(1,1,1)$, seg.\ 2}
+ & closed-form MNL & $0.125$ & $0.500$ & $0.250$ & $0.125$\\
+ & MD/\c{S}en & $0.125$ & $0.500$ & $0.250$ & $0.125$\\
+ & Haase & $0.125$ & $0.500$ & $0.250$ & $0.125$\\
+\midrule
+\multirow{3}{*}{drop-2 $(1,0,1)$, seg.\ 1}
+ & closed-form MNL & $0.4286$ & $0$ & $0.2857$ & $0.2857$\\
+ & MD/\c{S}en & $0.4286$ & $0$ & $0.2857$ & $0.2857$\\
+ & Haase & $0.4286$ & $0$ & $0.2857$ & $0.2857$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent (Segment~2 under drop-2 and the aggregate $P_j=(0.275,0.275,0.250)$ are likewise
+reproduced; see script output.) The IIA ratio check returns $P_{\ell1}/P_{\ell3}=1.5$ (seg.\ 1) and
+$0.5$ (seg.\ 2), identical across both assortments and equal to $v_{\ell1}/v_{\ell3}$.
+
+\section*{Carry into Step 3}
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item With $y$ fixed the McCormick constraints are \emph{exact} (they pin $z_{\ell j}=x_\ell y_j$),
+so all models coincide. The reformulations only \emph{diverge} once $y$ is free and we take the
+\textbf{LP relaxation} --- that is where the big-$M$ / McCormick \emph{bound tightness} starts to
+matter, and it is the subject of Step~3.
+\item Step~3 should contrast the loose bound $U=1/v_{\ell0}$ against the capacity-aware bounds
+(\c{S}en's conditional McCormick, Haase--Krohn tight coefficient) \emph{on this same instance} with a
+cardinality limit, showing how much the LP relaxation gap shrinks.
+\end{itemize}
+
+\end{document}

@@ -2,7 +2,11 @@
 gamspy>=1.0
 
 # Numerics / data handling
-numpy>=1.26
+numpy
+# Solver: SCIP via PySCIPOpt. Licence-free at any model size and handles both the
+# MILP formulations and Şen's rotated-cone constraints, so all nine formulations
+# are compared on one solver. `pip install pyscipopt` ships a bundled SCIP build.
+pyscipopt>=5.0>=1.26
 pandas>=2.0
 
 # Reporting / tables

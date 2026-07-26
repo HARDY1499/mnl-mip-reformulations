@@ -1,0 +1,275 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newcommand{\zl}{z_{\ell j}}
+\newcommand{\xl}{x_\ell}
+
+\title{\textbf{Project Step 3 --- McCormick Inequalities as Bounds \\ on the Choice Variables}}
+\author{Marketing Analytics Project \\ \small Comparison of MIP Reformulations of the (Latent-Class) MNL}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Step 3 of the assignment asks how McCormick inequalities are used to constrain the
+choice variables with upper and lower bounds, and why they ``behave like big-$M$ constraints''.
+The answer, developed below, is that for a bilinear term with one binary factor the McCormick
+envelope \emph{is} a pair of big-$M$ constraints; it is exact at every integer point for
+\emph{any} valid bound, so the bound never affects correctness and only ever affects the strength
+of the LP relaxation. All three papers under comparison are then, at bottom, three answers to a
+single question: \emph{how tight a bound on $x_\ell=1/(v_{\ell0}+\sum_i v_{\ell i}y_i)$ can you
+prove?} We collect the six bound families in one place (Section~\ref{sec:ladder}), order them by
+strength, and verify the ordering numerically. Two findings that the papers do not state
+explicitly are recorded in Section~\ref{sec:findings}: Haase's probability-space model is the
+same big-$M$ family as \c{S}en's (MILP) after a change of variables, and Krohn et al.'s tight
+bound is not merely a speed-up --- under an equality cardinality constraint with heterogeneous
+rewards it is required for \emph{correctness}.
+\end{abstract}
+
+\section{The McCormick envelope, and why it is a big-$M$ constraint}
+
+Let $x\in[x^l,x^u]$ be continuous and $y\in\{0,1\}$ binary, and let $z=xy$. The McCormick
+(1976) envelope of the bilinear term over the box $[x^l,x^u]\times[0,1]$ consists of the four
+inequalities obtained by multiplying out the products of the bound residuals
+$(x-x^l)\ge0$, $(x^u-x)\ge0$, $(y-0)\ge0$, $(1-y)\ge0$:
+\begin{align}
+z &\ \ge\ x^l y, & z &\ \ge\ x - x^u(1-y), \label{eq:mccl}\\
+z &\ \le\ x^u y, & z &\ \le\ x - x^l(1-y). \label{eq:mccu}
+\end{align}
+Now use the fact that $y$ is \emph{binary}, and read the four lines at $y=0$ and $y=1$:
+\[
+y=0:\quad z\ge 0,\ \ z\ge x-x^u,\ \ z\le 0,\ \ z\le x-x^l
+\ \Longrightarrow\ z=0;
+\]
+\[
+y=1:\quad z\ge x^l,\ \ z\ge x,\ \ z\le x^u,\ \ z\le x
+\ \Longrightarrow\ z=x.
+\]
+So the envelope forces exactly $z=xy$ at both integer values of $y$: \textbf{the linearization is
+exact at every feasible integer point, for any valid $x^l,x^u$}. That is the first half of the
+Step 3 answer. The second half is the big-$M$ reading. Taking the crude bounds $x^l=0$ and
+$x^u=M$, \eqref{eq:mccl}--\eqref{eq:mccu} collapse to
+\[
+0\ \le\ z\ \le\ x, \qquad z\ \le\ M y, \qquad z\ \ge\ x - M(1-y),
+\]
+which is the textbook big-$M$ switch: ``if $y=0$ then $z=0$, else $z=x$''. This is exactly the
+form in which M\'endez-D\'iaz et al.\ introduce it (their Section 3.2, ``$K$ is a large number'')
+and in which \c{S}en et al.\ introduce it (their Section 3.1, ``$U$ is a sufficiently large upper
+bound''). \textbf{McCormick with a binary factor and big-$M$ are the same four inequalities.}
+
+\begin{remark}[Where the difficulty actually lives]
+Because exactness holds for any valid bound, no choice of $M$ can make the MILP wrong, and no
+choice of $M$ can make it \emph{right} in the sense of easy. What $M$ controls is the LP
+relaxation. At a fractional $y_j=\theta\in(0,1)$ the constraint $z\le M y_j$ permits
+$z$ up to $M\theta$, which for large $M$ is no restriction at all; the relaxation then reports an
+objective far above the integer optimum, the branch-and-bound tree has nothing to prune with, and
+the node count explodes. Every contribution in the three papers is an attempt to shrink $M$.
+\end{remark}
+
+\section{The specific bilinear term in this problem}
+
+Recall from Step 1 the reciprocal variable and the bilinear term it creates:
+\[
+\xl \;=\; \frac{1}{v_{\ell0}+\sum_{i\in N}v_{\ell i}y_i},
+\qquad
+\zl \;=\; \xl y_j ,
+\qquad
+\max\ \sum_{\ell}\omega_\ell\sum_j r_{\ell j}v_{\ell j}\zl .
+\]
+Two features of this particular $x$ make the bound question interesting.
+
+\paragraph{(a) The natural upper bound is immediate and weak.} The denominator is smallest when
+nothing is offered, so
+\begin{equation}\label{eq:xu}
+\xl \ \le\ x^u_\ell \ :=\ \frac{1}{v_{\ell0}}
+\end{equation}
+always. This is \c{S}en's Proposition 2, eq.~(47), and it is the $U$ that both MD (their $K$) and
+\c{S}en's plain (MILP) use. It is weak precisely because it corresponds to the empty assortment,
+which is never optimal.
+
+\paragraph{(b) A lower bound needs the capacity constraint.} A \emph{lower} bound on $\xl$ is an
+\emph{upper} bound on the denominator, i.e.\ an upper bound on how much preference mass can be
+offered. With no capacity restriction the only such bound is ``offer everything''. With a
+cardinality constraint $\sum_j y_j\le c$ the bound becomes a tiny knapsack --- take the $c$
+largest preferences --- which is where all of the tightening comes from. \c{S}en state this as the
+auxiliary problem (BND), their eqs.~(43)--(45):
+\begin{equation}\label{eq:bnd}
+f_\ell \;=\; \max\Big\{ \textstyle\sum_{j\in N} v_{\ell j}y_j \ :\ \sum_j y_j\le c,\ y\in\{0,1\}^N \Big\}
+\;=\; \sum_{k=1}^{c} v_{\ell[k]},
+\end{equation}
+$v_{\ell[k]}$ being the $k$-th largest preference in class $\ell$; hence
+$\xl \ge x^l_\ell := 1/(v_{\ell0}+f_\ell)$, their eq.~(46).
+
+\paragraph{(c) Conditional bounds are tighter still.} The decisive step in \c{S}en's paper is to
+bound $\xl$ \emph{conditionally} on the value of the very variable $y_j$ being linearized. If we
+already know $y_j=1$, then $v_{\ell j}$ is certainly in the denominator and at most $c-1$ further
+products can join it; if $y_j=0$, the $c$ offered products are drawn from $N\setminus\{j\}$.
+Writing $\bar v_{\ell[k]}$ for the $k$-th largest preference over $N\setminus\{j\}$, their
+Proposition 4 gives eqs.~(50)--(52):
+\begin{equation}\label{eq:cond}
+x^u_{\ell|y_j=1}=\frac{1}{v_{\ell0}+v_{\ell j}},\quad
+x^l_{\ell|y_j=1}=\frac{1}{v_{\ell0}+v_{\ell j}+\sum_{k=1}^{c-1}\bar v_{\ell[k]}},\quad
+x^l_{\ell|y_j=0}=\frac{1}{v_{\ell0}+\sum_{k=1}^{c}\bar v_{\ell[k]}} .
+\end{equation}
+Substituting these into the envelope \eqref{eq:mccl}--\eqref{eq:mccu} gives \c{S}en's (MC), their
+eqs.~(53)--(56):
+\begin{equation}\label{eq:mc}
+\zl\le x^u_{\ell|y_j=1}y_j,\quad
+\zl\ge x^l_{\ell|y_j=1}y_j,\quad
+\zl\le \xl-x^l_{\ell|y_j=0}(1-y_j),\quad
+\zl\ge \xl-x^u_\ell(1-y_j).
+\end{equation}
+\c{S}en note that the first of these, (53), is already in MD as their eq.~(9), and that the last,
+(56), is already (15) in the plain (MILP). \textbf{So MD has one of the four conditional
+inequalities; what MD lacks is the capacity-awareness of the other three.} That single sentence
+explains most of the numerical gap between the two papers.
+
+\section{The bound ladder, in one table}\label{sec:ladder}
+
+Every bound used anywhere in the project, ordered from weakest to strongest. All are implemented
+in \texttt{src/bounds.py}, one function per row, with the validity condition attached.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Bound & Expression & Source & Needs \\
+\midrule
+$x^u_\ell$ (global) & $1/v_{\ell0}$ & \c{S}en (47); MD's $K$ & --- \\
+$x^u_{\ell|y_j=1}$ & $1/(v_{\ell0}+v_{\ell j})$ & \c{S}en (49); \textbf{MD (9)} & --- \\
+$x^l_\ell$ (MD) & $1/(v_{\ell0}+\sum_i v_{\ell i})$ & \textbf{MD Prop.\ 1, (10)} & --- \\
+$x^l_\ell$ (\c{S}en) & $1/(v_{\ell0}+\sum_{k\le c} v_{\ell[k]})$ & \c{S}en (46) & $\sum_j y_j\le c$ \\
+$x^l_{\ell|y_j=0}$ & $1/(v_{\ell0}+\sum_{k\le c}\bar v_{\ell[k]})$ & \c{S}en (51) & $\sum_j y_j\le c$ \\
+$x^l_{\ell|y_j=1}$ & $1/(v_{\ell0}+v_{\ell j}+\sum_{k\le c-1}\bar v_{\ell[k]})$ & \c{S}en (52) & $\sum_j y_j\le c$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Haase's probability space: bounds on $\zl$ directly, no $\xl$}}\\
+$\bar p_{\ell j}$ (original) & $v_{\ell j}/v_{\ell0}$ & Haase \& M\"uller (12) & --- \\
+$\bar p_{\ell j}$ (as-if-alone) & $v_{\ell j}/(v_{\ell0}+v_{\ell j})$ & Krohn et al.\ (25) & --- \\
+$\bar p_{\ell j}$ (tight) & $v_{\ell j}/(v_{\ell0}+v_{\ell j}+\sum_{k\in J^{\min}_\ell} v_{\ell k})$ & Krohn et al.\ (34) & $\sum_j y_j = c$ \\
+$s_\ell$ bounds & $v_{\ell0}/(v_{\ell0}+\sum_{k\in J^{\text{best/worst}}}v_{\ell k})$ & Krohn et al.\ (35)--(36) & $\sum_j y_j = c$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Note the direction asymmetry in the last two blocks, which is easy to miss and matters:
+\begin{itemize}[nosep,leftmargin=1.4em]
+\item \c{S}en's conditional \emph{lower} bounds on $\xl$ use the $c$ \emph{most} attractive other
+products, and stay valid under $\sum_j y_j\le c$ --- offering fewer products only raises $\xl$,
+which the bound already permits.
+\item Krohn et al.'s tight \emph{upper} bound on $\zl$ uses the $c-1$ \emph{least} attractive
+other products, and is valid only under $\sum_j y_j = c$. Krohn et al.\ say so explicitly
+immediately after their eq.~(37): if the constraint is relaxed to $\le r$, ``(34) and (35) would
+not be applicable''. Our implementation refuses to build that combination rather than trusting
+the caller.
+\end{itemize}
+
+\section{Two findings the papers leave implicit}\label{sec:findings}
+
+\subsection{Haase's probability space is \c{S}en's reciprocal space, rescaled}
+
+The three reformulations are usually presented as three different ideas. They are not: two of them
+are the same formulation in different coordinates. Apply the change of variables
+\begin{equation}\label{eq:sub}
+z^{\mathrm{H}}_{\ell j} \;=\; v_{\ell j}\,\zl,
+\qquad
+s_\ell \;=\; v_{\ell0}\,\xl ,
+\end{equation}
+i.e.\ measure everything as a probability instead of as a reciprocal. Then, constraint by
+constraint,
+\begin{center}
+\small
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\c{S}en / MD & $\longleftrightarrow$ & Haase / Krohn \\
+\midrule
+(14)\ \ $v_{\ell0}\xl+\sum_i v_{\ell i}z_{\ell i}=1$ & $\equiv$ & (11)\ \ $s_\ell+\sum_j z^{\mathrm{H}}_{\ell j}=1$ \\
+(16)\ \ $\zl\le \xl$ & $\equiv$ & (13)\ \ $z^{\mathrm{H}}_{\ell j}\le (v_{\ell j}/v_{\ell0})\,s_\ell$ \\
+(17)\ \ $v_{\ell0}\zl\le y_j$ & $\equiv$ & (12)\ \ $z^{\mathrm{H}}_{\ell j}\le (v_{\ell j}/v_{\ell0})\,y_j$ \\
+MD (9)\ \ $(v_{\ell0}+v_{\ell j})\zl\le y_j$ & $\equiv$ & Krohn (25)\ \ $z^{\mathrm{H}}_{\ell j}\le \frac{v_{\ell j}}{v_{\ell0}+v_{\ell j}}y_j$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+So Haase's ``constant-substitution'' constraint (13) is nothing other than $\zl\le \xl$, and
+Haase's link constraint (12) is nothing other than the big-$M$ bound $U=1/v_{\ell0}$. The
+prediction is sharp and testable: the LP relaxations must have \emph{identical} optimal values at
+matching bound levels. They do, to machine precision (\texttt{python -m src.verify}, part E):
+\c{S}en's (MILP) and Haase's original agree to $<10^{-15}$ on every instance tested, as do MD
+without its cutting planes and Haase with Krohn's (25).
+
+Two genuine differences survive the substitution, and both favour \c{S}en/MD:
+\begin{enumerate}[nosep,leftmargin=1.6em]
+\item Haase's mass constraint (11) is an \emph{inequality} $s_\ell+\sum_j z^{\mathrm{H}}_{\ell j}\le1$,
+where (14) is an equality. Probability mass may therefore be discarded (Section~\ref{sec:disposal}).
+\item Haase has no analogue of \c{S}en's (15) / MD's (8), the lower big-$M$ link.
+\end{enumerate}
+\textbf{Consequence for the comparison: of the three ``reformulations'', only \c{S}en's conic
+model is a genuinely new formulation.} MD and Haase are the same McCormick/big-$M$ family written
+in two coordinate systems, and the differences between their reported performance are differences
+in which bound each paper troubled to prove.
+
+\subsection{Free disposal: adding a reward to Haase costs exactness}\label{sec:disposal}
+
+Haase's original objective is \emph{market capture}: every captured customer is worth $1$, so
+$r_{\ell j}\equiv1$. Step 1 already noted that $\omega_\ell$ must be added to compare it fairly.
+So must $r_{\ell j}$ --- and that addition is not cosmetic.
+
+With $r_{\ell j}\equiv1$ the model is exact. Fix an offer set $S$ and a class $\ell$, write
+$V=\sum_{j\in S}v_{\ell j}$. Constraints (11) and (13) give
+$\sum_j z^{\mathrm{H}}_{\ell j}\le (V/v_{\ell0})s_\ell$ and $\sum_j z^{\mathrm{H}}_{\ell j}=1-s_\ell$,
+which force $s_\ell\ge v_{\ell0}/(v_{\ell0}+V)$. Maximizing $\sum_j z^{\mathrm{H}}_{\ell j}$ drives
+$s_\ell$ to that minimum, and there the caps in (13) sum to exactly $1-s_\ell$, so every one of
+them must bind: $z^{\mathrm{H}}_{\ell j}=v_{\ell j}/(v_{\ell0}+V)$, the exact MNL probability.
+
+With heterogeneous $r_{\ell j}$ this argument fails. Holding $s_\ell$ \emph{above} its minimum
+loosens all the caps, leaving slack that can be concentrated on the highest-reward product. A
+two-product counterexample suffices: $v_{\ell0}=1$, products $(v=1,r=10)$ and $(v=100,r=0.01)$,
+both offered. The true MNL value of that assortment is $10/102\approx0.098$, but the Haase LP
+reports $10\cdot 1/(1+1)=5$ --- the value of quietly dropping the second product. Verified
+numerically in \texttt{src/verify.py}, part D.
+
+Whether this breaks the \emph{optimization} depends on the capacity constraint:
+\begin{itemize}[nosep,leftmargin=1.4em]
+\item Under $\sum_j y_j\le c$, discarding mass is equivalent to not offering the product, and the
+smaller assortment is itself feasible. The optimal \emph{objective value} is therefore unaffected,
+which is why the literature never trips over this. The $z^{\mathrm{H}}$ returned are nevertheless
+not guaranteed to be MNL probabilities.
+\item Under Haase's original $\sum_j y_j=r$ the smaller assortment is \emph{not} feasible, and the
+model becomes a strict relaxation. On a constructed instance with three profitable and three
+cannibalizing products and $c=4<|N|=6$, the true $=c$ optimum is $0.0952$ while Haase with the
+loose link bounds reports $1.80$ --- too high by a factor of $18.9$. Krohn et al.'s tight bound
+(34) closes the loophole and restores the exact value.
+\end{itemize}
+\textbf{So Krohn et al.'s eq.~(34) is not only a relaxation-strengthening device: under an
+equality cardinality constraint with heterogeneous rewards it is needed for correctness.} The
+paper presents it purely as a tightening (``this change reduces solution times remarkably''), and
+the correctness role is invisible in their setting because their objective is market capture.
+
+\section{What this predicts for Step 5}
+
+Ordering the formulations by the bound ladder of Section~\ref{sec:ladder} predicts the root-gap
+ordering
+\[
+\underbrace{\text{(MILP)} \equiv \text{Haase orig}}_{U=1/v_{\ell0}}
+\ \succ\
+\underbrace{\text{MD} \equiv \text{Krohn (25)}}_{U=1/(v_{\ell0}+v_{\ell j})}
+\ \succ\
+\underbrace{\text{Krohn (34)}}_{\text{capacity-aware}}
+\ \succ\
+\text{(MILP+MC)}
+\ \succ\
+\text{(CONIC)},
+\]
+($\succ$ meaning ``weaker relaxation''), with all gaps collapsing to zero as $c\to|N|$ because the
+capacity-aware bounds then coincide with the unconditional ones. Step 5 confirms this ordering in
+every cell of the design.
+
+\end{document}
